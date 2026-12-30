@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Cleric epic data. See docs/DATA_FORMAT.md for the step format.
 -- Sources: eqprogression.com (pre, 1.5), allakhazam (2.0). Live steps; verify on Lazarus.
 return {
@@ -7,7 +7,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = 'https://www.eqprogression.com/?p=15524',
-            note = 'Only needed without the 1.0 (Water Sprinkler of Nem Ankh). Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed without the 1.0 (Water Sprinkler of Nem Ankh). If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = 'Tavon Vastsea (by the Magus): hail, say "trust"', zone = "Nedaria's Landing" },
                 { id = 's2', text = 'Omat Vastsea (11570, -2230): say "destruction"', zone = 'Timorous Deep',

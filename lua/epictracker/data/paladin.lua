@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Paladin epic data. See docs/DATA_FORMAT.md for the step format.
 -- Sources: eqprogression.com (pre, 1.5), allakhazam (2.0). Live steps; verify on Lazarus.
 local E = 'https://www.eqprogression.com/'
@@ -8,7 +8,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = E .. 'paladin-1-5-epic-pre-quest-guide/',
-            note = 'Only needed without the 1.0 (Fiery Defender). Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed without the 1.0 (Fiery Defender). If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = 'Baltron Werters: "willing to help him rebuild couragebringer"', zone = 'Plane of Valor',
                   detect = { "Baltron's Solvent" } },

@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Bard epic data. See docs/DATA_FORMAT.md for the step format.
 -- Sources: allakhazam (pre, 2.0), eqprogression (1.5). Live steps; verify on Lazarus.
 return {
@@ -7,7 +7,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = 'https://everquest.allakhazam.com/db/quest.html?quest=3257',
-            note = 'Only needed without the 1.0 (Singing Short Sword). Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed without the 1.0 (Singing Short Sword). If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = "Lantaric`Dar: ask about the children of Zek, ask for proof", zone = 'Wakening Lands' },
                 { id = 's2', text = 'Kill 3x a giant herald', zone = 'Wakening Lands',

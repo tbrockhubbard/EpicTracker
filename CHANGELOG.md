@@ -1,5 +1,16 @@
-<!-- EpicTracker v1.7.0 (2026-11-22) -->
+<!-- EpicTracker v1.8.0 (2026-12-30) -->
 # Changelog
+
+## 1.8.0 (2026-12-30)
+
+- **Epic steps are only checked by hand now.** Before this, holding a quest item checked its step, every step before it and every earlier tier, so one early drop could mark a whole 1.5 as done. Unchecking a wrong step didn't last either: it came back within 5 seconds.
+  - A step now shows a green **have item** tag when that character has what it needs in its bags or bank. You click the checkbox.
+  - Steps that need several items show `2/4`, then `have 4/4`.
+  - This applies to every class, and to items and keys on the PoP Flags tab. **Ask the Seer** still ticks and unticks PoP flags, because that's the game's own answer.
+- **One-time cleanup when you update.** Every check an older version made automatically is cleared, right or wrong, because they can't be told apart. Checks you made by hand and flags the Seer confirmed are kept.
+  - **What to do:** go through each character once and check off the epic steps it has really finished, including the pre-quest if you have the 1.0.
+  - Your old save is kept next to the new one as `epictracker_<server>_<name>_before_1.8.0.lua` in `MacroQuest/config`.
+- `nobackfill` in the step data no longer does anything.
 
 ## 1.7.0 (2026-11-22)
 

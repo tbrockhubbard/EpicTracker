@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Zone names used in the step data -> EverQuest zone short names (${Zone.ShortName}).
 -- Used by the "This Zone" tab. Short names from the RedGuides zone list
 -- (https://www.redguides.com/docs/projects/everquest/general/zone-short-names/).

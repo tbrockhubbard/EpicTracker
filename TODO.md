@@ -1,4 +1,4 @@
-<!-- EpicTracker v1.7.0 (2026-11-22) -->
+<!-- EpicTracker v1.8.0 (2026-12-30) -->
 # TODO
 
 The working list for the tracker. Tick items off as they land, and note the version they shipped in.
@@ -9,6 +9,7 @@ The working list for the tracker. Tick items off as they land, and note the vers
 - _(none reported)_
 
 ### Fixed
+- [x] Epic steps checked off that nobody had done (reported on a Shadow Knight, affected every class). Holding an item checked everything before it, and unchecking didn't stick. Fixed in v1.8.0: steps are only checked by hand, items show a "have item" tag, old automatic checks are cleared once
 - [x] Item links: "no link found" for items the clicking character doesn't carry. Fixed in v1.3.1 (links shared between boxes and remembered)
 - [x] Counted items tick off with only 1 (e.g. 2 of 4 Hynid Blood). Fixed in v1.1.0 (`count`)
 - [x] "Collect these pieces" steps tick off with only 1 piece. Fixed in v1.1.0 (`all`)
@@ -47,11 +48,11 @@ The wiki blocks automated tools, so pages come in as PDFs.
 - [x] Planes of Power: Seer auto-detection (v1.6.0)
 - [x] Tell Gram button: every character hails Gram Dunnar and says "stories"; his "Please tell me another story!" clicks Told Gram automatically (v1.7.0)
 - [ ] Test Tell Gram in game on main + boxes (only tested in a simulation)
-- [ ] Confirm in game that keyring keys (Passkey of the Twelve, Talisman of Thunderous Foyer, Lxanvom key) are detected
+- [ ] Confirm in game that keyring keys (Passkey of the Twelve, Talisman of Thunderous Foyer, Lxanvom key) show "have item"
 - [ ] Confirm the PoP key item names: A Screaming Sphere, Crystalline Globe, Symbol of Torden
 - [ ] Gates of Discord
 - [ ] Omens of War
-- [ ] Keys (item-detected where possible)
+- [ ] Keys ("have item" tag where possible)
 - [ ] Lazarus custom flags and progression
 - [x] Who-has-what grid, steps down the side and characters across (v1.3.0)
 - [x] Per-character checklist view, with a toggle between the two (v1.3.0)
@@ -81,6 +82,7 @@ The wiki blocks automated tools, so pages come in as PDFs.
 
 ## Epic data
 
+- [ ] Test v1.8.0 in game on main + boxes: old automatic checks cleared, "have item" tags show, unchecking sticks
 - [ ] Verify each class against Lazarus and mark the tiers verified (guild help)
 - [ ] Druid 1.5: rebuild from a better source (currently an older Allakhazam wiki page)
 - [ ] Rogue 1.5: find how the Soulstone of Lanys is assembled

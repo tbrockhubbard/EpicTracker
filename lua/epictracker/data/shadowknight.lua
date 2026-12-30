@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Shadow Knight epic data. See docs/DATA_FORMAT.md for the step format.
 -- Source: eqprogression.com. Live steps; verify on Lazarus.
 
@@ -8,7 +8,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = 'https://www.eqprogression.com/shadow-knight-1-5-epic-pre-quest',
-            note = 'Only needed if you did NOT complete the 1.0 (Innoruuk\'s Curse). Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed if you did NOT complete the 1.0 (Innoruuk\'s Curse). If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = 'Hail Ritald, say "take on this task"', zone = "Dulak's Harbor" },
                 { id = 's2a', text = 'Hail and kill Captain Varns', zone = "Dulak's Harbor",
@@ -67,7 +67,7 @@ return {
                 { id = 's17', text = 'Hail and kill Sir Elmonious Falmont (-3200, -2300, hits 3000+)', zone = 'Western Wastes',
                   detect = { "Sir Elmonious's Holy Symbol" } },
                 { id = 's18', text = 'Holy Symbol to Gilina: receive Innoruuk\'s Voice (1.5)', zone = 'Plane of Knowledge',
-                  notes = 'Same item name as the pre-quest reward, so this only auto-detects after step 16 is checked.',
+                  notes = 'Same item name as the pre-quest reward, so "have item" only shows here once the Paladin Blood Sample hand-in is checked.',
                   detect = { "Innoruuk's Voice" }, after = 'e15.s16' },
             },
         },

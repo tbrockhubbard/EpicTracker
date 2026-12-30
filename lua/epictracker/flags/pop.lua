@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Planes of Power flags (the "Storytime" quest for the Intricate Wooden Figurine).
 -- Source: Project Lazarus wiki, "Planes of Power Flagging" (last updated 06-29-2025 by Korwar).
 -- See docs/DATA_FORMAT.md. Extra fields used here:
@@ -8,7 +8,7 @@
 --   seer = '...'     the Seer's line for this step, after "You have " / "You have NOT "
 --                    (Seer Mal Nae`Shi, PoK: "unlock memories"). Copied from a real Lazarus
 --                    log, 2026-11-22. Case and the trailing period don't matter.
--- Flags do NOT have to be done in order on Lazarus, so nothing here backfills.
+-- Flags do NOT have to be done in order on Lazarus, so no flag implies another.
 -- Save keys look like "pop.dis.s1" (section id + step id). Never rename or reuse them.
 return {
     id = 'pop',

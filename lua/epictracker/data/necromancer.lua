@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Necromancer epic data. See docs/DATA_FORMAT.md for the step format.
 -- Source: eqprogression.com. Live steps; verify on Lazarus.
 local E = 'https://www.eqprogression.com/'
@@ -8,7 +8,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = E .. '?p=49685',
-            note = 'Only needed without the 1.0 (Scythe of the Shadowed Soul). Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed without the 1.0 (Scythe of the Shadowed Soul). If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = 'Hail Geboron (SE building, evil side)', zone = 'Plane of Knowledge', detect = { 'Note to Yuanda' } },
                 { id = 's2', text = 'Note to Yuanda, kill 5 snarling werewolves', zone = 'West Karana' },

@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Druid epic data. See docs/DATA_FORMAT.md for the step format.
 -- Sources: eqprogression.com (pre, 2.0), allakhazam wiki (1.5). Live steps; verify on Lazarus.
 local E = 'https://www.eqprogression.com/'
@@ -8,7 +8,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = E .. '?p=16156',
-            note = 'Only needed without the 1.0 (Nature Walker\'s Scimitar). Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed without the 1.0 (Nature Walker\'s Scimitar). If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = 'Forage Redwood Seed', zone = 'Plane of Growth', nobackfill = true, detect = { 'Redwood Seed' } },
                 { id = 's2', text = 'Kill Chetari Hoarder/Packrat (front of Zlandicar\'s lair)', zone = 'Dragon Necropolis',

@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Warrior epic data. See docs/DATA_FORMAT.md for the step format.
 -- Source: eqprogression.com. Live steps; verify on Lazarus.
 local E = 'https://www.eqprogression.com/'
@@ -8,7 +8,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = E .. 'warrior-1-5-epic-pre-quest/',
-            note = 'Only needed without the 1.0 (Jagged Blade of War). Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed without the 1.0 (Jagged Blade of War). If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = 'Korbuk Brimblade (-1050, -1350): say "plans"', zone = "Dranik's Scar" },
                 { id = 's2', text = 'Kill The Diaku Overseer (basement)', zone = 'Plane of Tactics',

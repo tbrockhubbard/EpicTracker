@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Wizard epic data. See docs/DATA_FORMAT.md for the step format.
 -- Source: eqprogression.com. Live steps; verify on Lazarus.
 local E = 'https://www.eqprogression.com/'
@@ -8,7 +8,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = E .. 'wizard-1-5-epic-pre-quest-guide/',
-            note = 'Only needed without the 1.0 (Staff of the Four). eqprogression says the 1.0 is easier. Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed without the 1.0 (Staff of the Four). eqprogression says the 1.0 is easier. If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = 'Talwyn Flamecaller (+2180, -1040): "test of intelligence"', zone = 'Lavastorm Mountains', detect = { 'Old Parchment' } },
                 { id = 's2', text = 'Gather the 10 items', zone = 'various',

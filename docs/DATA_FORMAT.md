@@ -1,4 +1,4 @@
-<!-- EpicTracker v1.7.0 (2026-11-22) -->
+<!-- EpicTracker v1.8.0 (2026-12-30) -->
 # Step data format
 
 Each class lives in `lua/epictracker/data/<class>.lua` and returns one Lua table.
@@ -30,7 +30,6 @@ return {
   details = { 'Numbered sub-step one', 'Numbered sub-step two' },
   url     = 'https://...', urlLabel = 'Open 1.0 guide',
   detect  = { 'Ancient Flamberge of Hatred' },
-  nobackfill = true,
   after   = 'e15.s16' },
 ```
 
@@ -44,11 +43,11 @@ return {
 | `notes` | no | Longer explanation, shown in the dropdown. |
 | `details` | no | List of numbered sub-steps, shown in the dropdown. |
 | `url`, `urlLabel` | no | Extra link button inside the dropdown. |
-| `detect` | no | Exact item names. Holding **any** of them (inventory or bank) checks this step. |
+| `detect` | no | Exact item names. Holding **any** of them (inventory or bank) shows the `have item` tag on this step. It never checks the step. |
 | `count` | no | How many of each detect item are needed (default 1). Inventory and bank stacks are added up. `detect = { 'Hynid Blood' }, count = 4` |
 | `all` | no | Every detect item is required, not just one. Use for "collect these pieces" steps. Without it, ANY one item counts, which is right for spelling variants or items that drop together. |
-| `nobackfill` | no | Use for items you can get before reaching this step (pre-farmable or tradable drops, the Anguish Globe). The item checks only its own step instead of every step before it. |
-| `after` | no | Only auto-detect once that step key is checked. Use when the same item name shows up twice in a quest. |
+| `nobackfill` | no | No longer does anything (since v1.8.0, no item checks any step). It's still in the class files as a record of what can be farmed early. New steps don't need it. |
+| `after` | no | Only show `have item` once that step key is checked. Use when the same item name shows up twice in a quest. |
 
 ### Mixed counts
 
@@ -83,15 +82,17 @@ return {
 - Section `id` includes the set prefix (`pop.dis`), so save keys look like `pop.dis.s1`. **Never rename or reuse them.**
 - `flag = true`: the step gives "You've received a character flag!". These count toward the Figurine "stories due" reminder.
 - `optional = true`: raid keys only one person needs. Shown, but not counted in progress.
-- `seer = '...'`: the line Seer Mal Nae`Shi gives for this step when you say "unlock memories", without the leading "You have " / "You have NOT ". Copy it from a real log (case and the trailing period don't matter). "You have" ticks the step, "You have NOT" unticks it, and item detection won't re-tick a step the Seer says is not done. Lines the tracker doesn't recognise are printed in the MQ console so they can be added.
-- Flags don't backfill, because Lazarus flags can be done in any order. Detection only ticks the step whose item is found.
+- `seer = '...'`: the line Seer Mal Nae`Shi gives for this step when you say "unlock memories", without the leading "You have " / "You have NOT ". Copy it from a real log (case and the trailing period don't matter). "You have" ticks the step, "You have NOT" unticks it, and nothing else ticks flags for you. Lines the tracker doesn't recognise are printed in the MQ console so they can be added.
+- Lazarus flags can be done in any order, so no flag implies another.
 - All the normal step fields work (`detect`, `count`, `all`, `notes`, `details`, `url`).
 
-## How detection works
+## How the item check works
 
 1. Every 5 seconds the script counts each step's `detect` items with `FindItemCount` + `FindItemBankCount` (exact match, stacks included).
-2. When the count is met (and, with `all`, every item is met), the step is checked. That step is marked `auto` and stays checked after the item is turned in.
-3. Unless the step is `nobackfill`, every earlier step in the same tier is checked too, and every step in earlier tiers.
+2. When the count is met (and, with `all`, every item is met), the step shows a green `have item` tag. Below the count it shows `2/4`. The tag goes away when the item does, or when the step is checked.
+3. **Nothing is checked automatically.** Only a click checks a step. The exception is PoP flags, which Ask the Seer ticks from the game's own answer.
+
+Up to v1.7.0 an item checked its own step, every step before it and every earlier tier. That marked steps nobody had done, because most quest items can be looted out of order. Please don't bring it back.
 
 ### Choosing detect items
 

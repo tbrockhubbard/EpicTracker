@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 --[[
   EpicTracker - tracks Epic 1.5 pre-quest, Epic 1.5 and Epic 2.0 progress
   across all your boxed characters.
@@ -17,7 +17,7 @@ local ImGui = require('ImGui')
 local actors = require('actors')
 
 local SCRIPT = 'epictracker'
-local VERSION = '1.7.0'
+local VERSION = '1.8.0'
 
 -- Command used to send a command to every character in the group.
 -- Project Lazarus + E3Next: /e3bcga (all, including you). DanNet users: /dgga
@@ -67,6 +67,8 @@ local myName = mq.TLO.Me.CleanName() or 'Unknown'
 local myClass = mq.TLO.Me.Class.Name() or 'Unknown'
 local server = ((mq.TLO.EverQuest.Server() or 'server'):gsub('%s', '_'))
 local savePath = string.format('%s/epictracker_%s_%s.lua', mq.configDir, server, myName)
+-- Copy of the save from before v1.8.0 cleared the automatic checks.
+local backupPath = string.format('%s/epictracker_%s_%s_before_1.8.0.lua', mq.configDir, server, myName)
 -- Item links learned from every box (real Lazarus items). Written only by the character
 -- with the window open. v2 file: the v1.3.1 file could hold live MQ2LinkDB links.
 local linksPath = string.format('%s/epictracker_links2_%s.lua', mq.configDir, server)
@@ -130,25 +132,49 @@ end
 ---------------------------------------------------------------------------
 -- State (this character)
 ---------------------------------------------------------------------------
--- schema 2 (v1.1.0): item counts. Older saves are checked once on load.
-local SCHEMA = 2
+-- schema 3 (v1.8.0): epic steps are only ever checked by hand. Older saves get their
+-- automatic checks cleared once on load (see loadState).
+local SCHEMA = 3
+-- progress[key] = { have, need }: what this character holds for a step that isn't checked yet.
 -- seer[key] = true/false: what the Seer last said about that flag. seerAt[set] = when.
-local state = { done = {}, auto = {}, progress = {}, schema = SCHEMA, stories = {}, links = {}, seer = {}, seerAt = {} }
+local state = { done = {}, progress = {}, schema = SCHEMA, stories = {}, links = {}, seer = {}, seerAt = {} }
 local knownLinks, linksDirty = {}, false
 local dirty, needBroadcast, running = false, false, true
 
+local function saveState()
+    mq.pickle(savePath, { done = state.done, schema = state.schema, stories = state.stories,
+        seer = state.seer, seerAt = state.seerAt })
+end
+
+-- Up to v1.7.0, holding an item checked its step, every step before it and every earlier
+-- tier, which marked things nobody had done. Those checks are listed in the old save's
+-- `auto` table. They are removed once; checks made by hand or by the Seer aren't in it.
+-- Returns how many were cleared (0 = nothing to do).
+local function clearAutoChecks(old)
+    local n = 0
+    for key in pairs(old.auto or {}) do
+        if state.done[key] then
+            state.done[key] = nil
+            n = n + 1
+        end
+    end
+    return n
+end
+
 local function loadState()
     local f = loadfile(savePath)
-    if not f then return end
+    if not f then return 0 end
     local ok, t = pcall(f)
-    if ok and type(t) == 'table' then
-        state.done = t.done or {}
-        state.auto = t.auto or {}
-        state.schema = t.schema or 1
-        state.stories = t.stories or {}
-        state.seer = t.seer or {}
-        state.seerAt = t.seerAt or {}
-    end
+    if not ok or type(t) ~= 'table' then return 0 end
+    state.done = t.done or {}
+    state.stories = t.stories or {}
+    state.seer = t.seer or {}
+    state.seerAt = t.seerAt or {}
+    if (t.schema or 1) >= SCHEMA then return 0 end
+    mq.pickle(backupPath, t)   -- the save as it was, in case anyone wants it back
+    local cleared = clearAutoChecks(t)
+    saveState()
+    return cleared
 end
 
 local function loadLinks()
@@ -172,25 +198,15 @@ local function learnLink(name, link)
     end
 end
 
-local function saveState()
-    mq.pickle(savePath, { done = state.done, auto = state.auto, schema = state.schema, stories = state.stories,
-        seer = state.seer, seerAt = state.seerAt })
-end
-
 local function setStep(key, value)
     state.seer[key] = nil   -- a hand tick overrides the Seer until she's asked again
-    if value then
-        state.done[key] = true
-    else
-        state.done[key] = nil
-        state.auto[key] = nil
-    end
+    state.done[key] = value and true or nil
     saveState()
     dirty = true
 end
 
 ---------------------------------------------------------------------------
--- Auto-detection (inventory + bank)
+-- Item check (inventory + bank). Shows what a character holds; never checks a step.
 ---------------------------------------------------------------------------
 -- How many of an item this character holds (inventory + bank, stacks counted).
 -- Bank data is only known after the bank has been opened once this session.
@@ -228,16 +244,6 @@ local function stepProgress(step)
         if bestNeed == 1 or (q / n) > (bestHave / bestNeed) then bestHave, bestNeed = q, n end
     end
     return met, bestHave, bestNeed
-end
-
-local function needsCount(step)
-    if not step.detect then return false end
-    if step.all and #step.detect > 1 then return true end
-    for _, e in ipairs(step.detect) do
-        local _, n = entryOf(step, e)
-        if n > 1 then return true end
-    end
-    return false
 end
 
 -- Link text for an item this character carries (inventory or bank), or nil.
@@ -288,88 +294,28 @@ local function detectText(step)
     return (step.all and 'all of: ' or '') .. table.concat(parts, step.all and ', ' or ' / ')
 end
 
-local function markAuto(key)
-    if state.done[key] then return false end
-    state.done[key] = true
-    state.auto[key] = true
-    return true
-end
-
--- Returns true if anything changed.
+-- Looks at what this character holds for every step that isn't checked yet.
+-- It only fills in state.progress (the "have item" and 2/4 tags). Checking a step is
+-- always done by hand, so nothing in here may touch state.done.
 local function scan()
-    if mq.TLO.MacroQuest.GameState() ~= 'INGAME' then return false end
-    local data = getClassData(myClass) or { tiers = {} }
-
-    local changed = false
-    local highestTier = 0
-
-    -- One-time fix for saves from before item counts (v1.0.x): steps that were
-    -- auto-checked on a partial count get unchecked. Backfill below re-checks
-    -- any whose later steps prove they were really finished.
-    if (state.schema or 1) < SCHEMA then
-        for _, tier in ipairs(data.tiers) do
-            for _, step in ipairs(tier.steps) do
-                local key = stepKey(tier, step)
-                if state.auto[key] and needsCount(step) and not stepProgress(step) then
-                    state.done[key], state.auto[key] = nil, nil
-                end
-            end
-        end
-        state.schema = SCHEMA
-        changed = true
-    end
+    if mq.TLO.MacroQuest.GameState() ~= 'INGAME' then return end
 
     local progress = {}
-    for ti, tier in ipairs(data.tiers) do
-        local highest = 0
-        for si, step in ipairs(tier.steps) do
-            local key = stepKey(tier, step)
-            local allowed = (step.after == nil) or state.done[step.after]
-            if step.detect and allowed then
-                local met, have, need = stepProgress(step)
-                if met then
-                    if markAuto(key) then changed = true end
-                elseif need > 1 and have > 0 and not state.done[key] then
-                    progress[key] = { have, need }
-                end
-            end
-            -- Auto-detected steps stay done even after the item is turned in.
-            -- Pre-farmable items (nobackfill) only tick their own step.
-            if state.done[key] and state.auto[key] and not step.nobackfill then highest = si end
-        end
-        -- Holding a later step's item means the earlier steps are done.
-        if highest > 0 then
-            for si = 1, highest - 1 do
-                if markAuto(stepKey(tier, tier.steps[si])) then changed = true end
-            end
-            highestTier = ti
-        end
+    local function look(group, step)
+        local key = stepKey(group, step)
+        if not step.detect or state.done[key] then return end
+        if step.after and not state.done[step.after] then return end
+        local met, have, need = stepProgress(step)
+        if met or (need > 1 and have > 0) then progress[key] = { have, need } end
     end
-
-    -- Progress in a later tier means earlier tiers are complete (or skipped).
-    for ti = 1, highestTier - 1 do
-        local tier = data.tiers[ti]
-        for _, step in ipairs(tier.steps) do
-            if markAuto(stepKey(tier, step)) then changed = true end
-        end
+    local data = getClassData(myClass)
+    for _, tier in ipairs(data and data.tiers or {}) do
+        for _, step in ipairs(tier.steps) do look(tier, step) end
     end
-
-    -- Flag sets: detect only, no backfill (flags can be done in any order).
     for _, fid in ipairs(FLAG_SETS) do
         local fdata = getFlagData(fid)
         for _, sec in ipairs(fdata and fdata.sections or {}) do
-            for _, step in ipairs(sec.steps) do
-                local key = stepKey(sec, step)
-                -- The Seer knows better than the inventory: if she said NOT, don't re-tick it.
-                if step.detect and state.seer[key] ~= false then
-                    local met, have, need = stepProgress(step)
-                    if met then
-                        if markAuto(key) then changed = true end
-                    elseif need > 1 and have > 0 and not state.done[key] then
-                        progress[key] = { have, need }
-                    end
-                end
-            end
+            for _, step in ipairs(sec.steps) do look(sec, step) end
         end
     end
 
@@ -387,15 +333,13 @@ local function scan()
     end
     state.links = links
 
-    -- Partial counts ("2/4") are shared with the group but not saved.
+    -- What everyone holds is shared with the group but not saved.
     for k, v in pairs(progress) do
         local old = state.progress[k]
         if not old or old[1] ~= v[1] or old[2] ~= v[2] then dirty = true end
     end
     for k in pairs(state.progress) do if not progress[k] then dirty = true end end
     state.progress = progress
-
-    return changed
 end
 
 ---------------------------------------------------------------------------
@@ -537,7 +481,6 @@ local function onSeerLine(_, rest)
         if state.done[key] then seerRead.unticked = seerRead.unticked + 1 end
         state.done[key] = nil
     end
-    state.auto[key] = nil
 end
 
 -- Called from the main loop once her answer is over.
@@ -625,7 +568,7 @@ end
 local myZone, myZoneName = '', ''
 
 local function broadcast()
-    send({ type = 'state', name = myName, class = myClass, done = state.done, auto = state.auto, progress = state.progress, stories = state.stories, links = state.links,
+    send({ type = 'state', name = myName, class = myClass, done = state.done, progress = state.progress, stories = state.stories, links = state.links,
         seer = state.seer, seerAt = state.seerAt, zone = myZone, zoneName = myZoneName, version = VERSION })
 end
 
@@ -633,7 +576,7 @@ mailbox = actors.register(SCRIPT, function(message)
     local m = message()
     if type(m) ~= 'table' or m.server ~= server or m.from == myName then return end
     if m.type == 'state' and m.name then
-        peers[m.name] = { class = m.class, done = m.done or {}, auto = m.auto or {}, progress = m.progress or {}, stories = m.stories or {},
+        peers[m.name] = { class = m.class, done = m.done or {}, progress = m.progress or {}, stories = m.stories or {},
             seer = m.seer or {}, seerAt = m.seerAt or {}, zone = m.zone, zoneName = m.zoneName, seen = os.time(), version = m.version }
         for name, link in pairs(m.links or {}) do learnLink(name, link) end
     elseif m.type == 'hello' then
@@ -669,14 +612,14 @@ local selected = myName
 local TIER_HEADERS = { 'Pre / 1.0', 'Epic 1.5', 'Epic 2.0' }
 
 local function charList()
-    local list = { { name = myName, class = myClass, done = state.done, auto = state.auto, progress = state.progress, stories = state.stories,
+    local list = { { name = myName, class = myClass, done = state.done, progress = state.progress, stories = state.stories,
         seer = state.seer, seerAt = state.seerAt, zone = myZone, zoneName = myZoneName, self = true } }
     local names = {}
     for n in pairs(peers) do names[#names + 1] = n end
     table.sort(names)
     for _, n in ipairs(names) do
         local p = peers[n]
-        list[#list + 1] = { name = n, class = p.class, done = p.done, auto = p.auto, progress = p.progress or {}, stories = p.stories or {},
+        list[#list + 1] = { name = n, class = p.class, done = p.done, progress = p.progress or {}, stories = p.stories or {},
             seer = p.seer or {}, seerAt = p.seerAt or {}, zone = p.zone, zoneName = p.zoneName, stale = (os.time() - p.seen) > 45 }
     end
     return list
@@ -692,6 +635,12 @@ local function progressCell(tier, doneTbl)
     if complete then ImGui.PushStyleColor(ImGuiCol.PlotHistogram, 0.20, 0.70, 0.25, 1.0) end
     ImGui.ProgressBar(n > 0 and d / n or 0, -1, 0, complete and 'Done' or string.format('%d/%d', d, n))
     if complete then ImGui.PopStyleColor() end
+end
+
+-- "have item" (or "have 4/4") once a character holds everything a step needs, else "2/4".
+local function haveText(pr)
+    if pr[1] < pr[2] then return string.format('%d/%d', pr[1], pr[2]) end
+    return pr[2] > 1 and string.format('have %d/%d', pr[1], pr[2]) or 'have item'
 end
 
 local function drawSummary(list)
@@ -733,7 +682,7 @@ local function drawSummary(list)
                 elseif s then
                     local pr = c.progress and c.progress[stepKey(tier, s)]
                     ImGui.Text(string.format('[%s] %s%s', tier.short or tier.name, s.text,
-                        pr and string.format('  (%d/%d)', pr[1], pr[2]) or ''))
+                        pr and ('  (' .. haveText(pr) .. ')') or ''))
                     if ImGui.IsItemHovered() and s.zone then ImGui.SetTooltip(s.zone) end
                 else
                     ImGui.TextColored(0.3, 0.9, 0.3, 1.0, 'All epics complete!')
@@ -1251,25 +1200,30 @@ local function startOnGroup()
     printf('\ag[EpicTracker]\ax sent "%s /lua run %s bg" (the "already running" message on this character is normal).', GROUP_CMD, SCRIPT)
 end
 
--- Small tag after a checkbox: who ticked it, or partial count.
+-- Small tag after a checkbox: confirmed by the Seer, or what the character holds.
 local function stepTag(c, key)
+    local pr = c.progress and c.progress[key]
     if c.seer and c.seer[key] then
         ImGui.SameLine()
         ImGui.TextColored(0.80, 0.60, 1.0, 1.0, 'seer')
         if ImGui.IsItemHovered() then ImGui.SetTooltip('Confirmed by Seer Mal Nae`Shi') end
-    elseif c.auto[key] then
+    elseif pr and not c.done[key] then
         ImGui.SameLine()
-        ImGui.TextColored(0.45, 0.75, 1.0, 1.0, 'auto')
-    elseif c.progress and c.progress[key] then
-        ImGui.SameLine()
-        ImGui.TextColored(0.95, 0.75, 0.30, 1.0, string.format('%d/%d', c.progress[key][1], c.progress[key][2]))
+        if pr[1] >= pr[2] then
+            ImGui.TextColored(0.3, 0.9, 0.3, 1.0, haveText(pr))
+        else
+            ImGui.TextColored(0.95, 0.75, 0.30, 1.0, haveText(pr))
+        end
+        if ImGui.IsItemHovered() then
+            ImGui.SetTooltip("In this character's bags or bank. Check the box yourself once the step is done.")
+        end
     end
 end
 
 local function drawSteps(c, tier)
     local flags = ImGuiTableFlags.Borders + ImGuiTableFlags.RowBg
     if not ImGui.BeginTable('steps_' .. tier.id, 4, flags) then return end
-    ImGui.TableSetupColumn('Done', ImGuiTableColumnFlags.WidthFixed, 72)
+    ImGui.TableSetupColumn('Done', ImGuiTableColumnFlags.WidthFixed, 100)
     ImGui.TableSetupColumn('#', ImGuiTableColumnFlags.WidthFixed, 24)
     ImGui.TableSetupColumn('Step', ImGuiTableColumnFlags.WidthStretch)
     ImGui.TableSetupColumn('Zone', ImGuiTableColumnFlags.WidthFixed, 150)
@@ -1304,7 +1258,7 @@ local function drawSteps(c, tier)
                     end
                 end
                 if s.detect then
-                    ImGui.TextColored(0.45, 0.75, 1.0, 1.0, s.all and 'Auto-detects (all of):' or 'Auto-detects:')
+                    ImGui.TextColored(0.45, 0.75, 1.0, 1.0, s.all and 'Looks for (all of):' or 'Looks for:')
                     for i, e in ipairs(s.detect) do
                         local name, n = entryOf(s, e)
                         ImGui.SameLine()
@@ -1426,7 +1380,7 @@ local function flagStepText(sec, st, key)
         if st.zone then ImGui.TextColored(0.85, 0.75, 0.45, 1.0, st.zone) end
         if st.notes then ImGui.TextWrapped(st.notes) end
         for i, line in ipairs(st.details or {}) do ImGui.TextWrapped(i .. '. ' .. line) end
-        if st.detect then ImGui.TextColored(0.45, 0.75, 1.0, 1.0, 'Auto-detects: ' .. detectText(st)) end
+        if st.detect then ImGui.TextColored(0.45, 0.75, 1.0, 1.0, 'Looks for: ' .. detectText(st)) end
         if st.seer then ImGui.TextColored(0.80, 0.60, 1.0, 1.0, 'Seer checks this one') end
         if st.optional then ImGui.TextDisabled('Optional: only one person in the raid needs this. Not counted in progress.') end
         ImGui.PopTextWrapPos()
@@ -1471,7 +1425,7 @@ local function drawFlagGrid(list, fdata)
             if ImGui.BeginTable('grid_' .. sec.id, 1 + #list, tflags) then
                 ImGui.TableSetupColumn('Step', ImGuiTableColumnFlags.WidthStretch)
                 for _, c in ipairs(list) do
-                    ImGui.TableSetupColumn(c.name, ImGuiTableColumnFlags.WidthFixed, 80)
+                    ImGui.TableSetupColumn(c.name, ImGuiTableColumnFlags.WidthFixed, 100)
                 end
                 ImGui.TableHeadersRow()
                 for _, st in ipairs(sec.steps) do
@@ -1731,7 +1685,7 @@ local function draw()
     show, shouldDraw = ImGui.Begin('Epic Tracker##' .. myName, show)
     if shouldDraw then
         if ImGui.Button('Rescan') then
-            if scan() then saveState(); dirty = true end
+            scan()
         end
         ImGui.SameLine()
         if ImGui.Button('Refresh boxes') then send({ type = 'hello' }) end
@@ -1754,7 +1708,8 @@ local function draw()
         ImGui.SameLine()
         ImGui.TextDisabled('(?)')
         if ImGui.IsItemHovered() then
-            ImGui.SetTooltip('Open your bank once per session so bank items get detected.\n'
+            ImGui.SetTooltip('Check steps off by hand. "have item" means that character holds the item for that step.\n'
+                .. 'Open your bank once per session so bank items show up too.\n'
                 .. "Item links don't work? Click Update LinkDB.\n"
                 .. '/epictracker exportlinks shares your Lazarus item links with the guild.\n'
                 .. 'Updates checks GitHub for a new version and installs it for all your boxes.')
@@ -1794,7 +1749,7 @@ mq.bind('/epictracker', function(cmd)
     if cmd == 'hide' then
         show = false
     elseif cmd == 'scan' then
-        if scan() then saveState(); dirty = true end
+        scan()
         print('\ag[EpicTracker]\ax scanned.')
     elseif cmd == 'refresh' then
         send({ type = 'hello' })
@@ -1824,9 +1779,13 @@ end)
 ---------------------------------------------------------------------------
 -- Main loop
 ---------------------------------------------------------------------------
-loadState()
+local cleared = loadState()
 loadLinks()
 printf('\ag[EpicTracker]\ax v%s running for %s (%s)%s. /epictracker to toggle.', VERSION, myName, myClass, headless and ' in background' or '')
+if cleared > 0 then
+    seerNote(string.format('cleared %d step%s an older version had checked automatically. Checks made by hand were kept.',
+        cleared, cleared == 1 and '' or 's'))
+end
 send({ type = 'hello' })
 broadcast()
 
@@ -1850,7 +1809,7 @@ while running do
         for _, key in ipairs(keys) do talkTo(key) end
     end
     if now - lastScan >= 5 then
-        if scan() then saveState(); dirty = true end
+        scan()
         lastScan = now
     end
     if linksDirty and not headless then

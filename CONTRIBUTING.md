@@ -1,4 +1,4 @@
-<!-- EpicTracker v1.7.0 (2026-11-22) -->
+<!-- EpicTracker v1.8.0 (2026-12-30) -->
 # Contributing
 
 The most useful help is **checking steps against Project Lazarus**. The data came from live-server guides, and Lazarus has tweaked epics.
@@ -10,7 +10,7 @@ Open an issue with:
 - Class and tier (for example *Rogue, Epic 1.5*)
 - The step number or text as it shows in the window
 - What actually happens on Lazarus (NPC, keyword, item name, zone)
-- The exact item name, if detection is wrong. Copy it from the item window if you can.
+- The exact item name, if the `have item` tag is wrong. Copy it from the item window if you can.
 
 ## Fixing it yourself
 
@@ -36,7 +36,7 @@ When a guildie has walked a whole tier on Lazarus and the steps match, add a lin
 
 ## Code changes
 
-`init.lua` holds the UI, detection and sync. Keep it a single file that runs under stock MacroQuest Lua with no extra libraries, so installing stays a folder copy.
+`init.lua` holds the UI, item check and sync. Keep it a single file that runs under stock MacroQuest Lua with no extra libraries, so installing stays a folder copy.
 
 ## Publishing a release (maintainer)
 

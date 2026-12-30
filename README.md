@@ -1,9 +1,9 @@
-<!-- EpicTracker v1.7.0 (2026-11-22) -->
+<!-- EpicTracker v1.8.0 (2026-12-30) -->
 # EpicTracker
 
 **Track every character's Epic 1.5 pre-quest, Epic 1.5 and Epic 2.0 from one window.**
 
-EpicTracker is a MacroQuest Lua script for EverQuest boxers. Each character watches its own inventory and bank, ticks off epic steps as quest items show up, and reports to your main. You see your whole group's epic progress at a glance: who is on which step, what to do next, and where.
+EpicTracker is a MacroQuest Lua script for EverQuest boxers. You check steps off as you do them. Each character watches its own inventory and bank, tags the steps it's holding the item for, and reports to your main. You see your whole group's epic progress at a glance: who is on which step, what to do next, and where.
 
 Built for **Project Lazarus** (Omens of War era, E3Next boxing). It should work on any EQEmu server running MacroQuest with Lua.
 
@@ -18,11 +18,11 @@ Built for **Project Lazarus** (Omens of War era, E3Next boxing). It should work 
 - **This Zone:** what your characters can do where you're standing: each character's next few epic steps and every open PoP flag in your zone, with who needs each one. Boxes in another zone are shown greyed out with where they are.
 - **Clickable items:** click any item name (rewards, quest items) to open the in-game item window. Links come from your own characters first, so they show Lazarus's real stats. A guild-built Lazarus link library covers the rest, with MQ2LinkDB as a last resort.
 - **Update LinkDB button:** item links not working? One click pulls the MQ2LinkDB item list.
-- **Auto-detection:** steps tick off when the key item is in your inventory or bank. Steps that need several items count them and show partial progress (`2/4`). Holding a later item also completes the earlier steps. Steps stay checked after you hand the item in.
-- **Pre-farm aware:** items you can loot early, like the Globe of Discordant Energy, Lightning Cores or tradeskill materials, only check their own step. A Globe sitting in your bank won't mark a whole 2.0 done.
+- **You check the steps:** epic steps are only ever checked by hand. Nothing you loot, bank or hand in changes a checkbox.
+- **"Have item" tags:** a step shows a green `have item` tag when that character has what it needs in its inventory or bank. Steps that need several items count them (`2/4`, then `have 4/4`). Good for spotting things you farmed early.
 - **Group overview:** one row per character with progress bars and their next step, synced live between all your clients.
-- **Remote checkboxes:** tick a bot's manual steps from your main's window.
-- **Expandable details:** click a step to see notes, numbered sub-steps (race-specific phrases, tradeskill recipes, item locations) and what it auto-detects.
+- **Remote checkboxes:** check a bot's steps from your main's window.
+- **Expandable details:** click a step to see notes, numbered sub-steps (race-specific phrases, tradeskill recipes, item locations) and which items it looks for.
 - **One-click guides:** every tier has an **Open guide** button that opens the full web walkthrough in your browser.
 - **Lazarus Wiki button:** opens the [Project Lazarus wiki](https://www.lazaruseq.com/) from the toolbar.
 - **In-game updates:** an **Updates** button checks GitHub and installs new versions for all your boxes in one click. The button turns green when there's a new one.
@@ -90,10 +90,11 @@ Using DanNet instead of E3? Use `/dgga /lua run epictracker bg`, and change `GRO
 ### Tips
 
 - **Open your bank once per session** on each character. MacroQuest only knows bank contents after the bank has been opened.
-- Steps with no item to detect (dialogue, skill-ups) are checked by hand. Click the checkbox.
+- Check a step off by clicking its checkbox. Already have your 1.0, or partway through? Check off the steps you've finished, including the pre-quest, so **Next Step** and **This Zone** start in the right place.
+- The one thing that checks boxes for you is **Ask the Seer** on the PoP Flags tab, because that's the game's own list of your flags.
 - **PoP flags:** stand your group next to Seer Mal Nae`Shi in the Plane of Knowledge and click **Ask the Seer** on the PoP Flags tab. Every character running the tracker targets her, says "guided meditation" and "unlock memories", and her answer ticks (and unticks) its flags. Those show a purple `seer` tag. Talking to her by hand works too.
 - **Figurine stories:** after new flags, stand everyone next to Gram Dunnar in PoK and click **Tell Gram**. Each character hails him and says "stories", and his "Please tell me another story!" clears its "stories due" reminder. Saying "stories" by hand works too.
-- Progress is saved per character in `MacroQuest/config/epictracker_<server>_<name>.lua`.
+- Progress is saved per character in `MacroQuest/config/epictracker_<server>_<name>.lua`. Updating from v1.7.0 or older clears the checks those versions made automatically, and keeps a copy of the old save as `epictracker_<server>_<name>_before_1.8.0.lua`.
 
 ## Accuracy, and how you can help
 
@@ -116,7 +117,7 @@ Ideas the guild has floated. PRs are welcome.
 ## Project layout
 
 ```
-lua/epictracker/init.lua        the script (UI, detection, sync)
+lua/epictracker/init.lua        the script (UI, item check, sync)
 lua/epictracker/data/<class>.lua  epic step data, one file per class
 lua/epictracker/flags/<set>.lua   flag data (pop.lua = Planes of Power)
 lua/epictracker/links/lazarus.lua guild Lazarus item link library

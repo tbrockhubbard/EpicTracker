@@ -1,4 +1,4 @@
--- EpicTracker v1.7.0 (2026-11-22)
+-- EpicTracker v1.8.0 (2026-12-30)
 -- Berserker epic data. See docs/DATA_FORMAT.md for the step format.
 -- Source: eqprogression.com. Live steps; verify on Lazarus.
 return {
@@ -7,7 +7,7 @@ return {
     tiers = {
         {
             id = 'pre', name = '1.5 Pre-Quest', short = 'Pre', url = 'https://www.eqprogression.com/?p=15017',
-            note = 'Only needed without the 1.0 (Kerasian Axe of Ire). Hometown NPCs differ by race. Progress in 1.5 auto-completes this tier.',
+            note = 'Only needed without the 1.0 (Kerasian Axe of Ire). Hometown NPCs differ by race. If you have the 1.0 or are past this, check these off by hand.',
             steps = {
                 { id = 's1', text = 'Escort Julei Direaxe past the constructs; "spirit of rage", "what enemy"', zone = 'The Hole' },
                 { id = 's2', text = 'Kill your hometown target twice, then talk to your Berserker GM', zone = 'Hometown',
